@@ -1,80 +1,8 @@
-import { useNavigate, useParams } from 'react-router-dom'
-import { useData } from '../context/DataContext'
-import { CATEGORY_ICONS } from '../lib/gamification'
-import { todayStr, addDays, currentStreak, longestStreak } from '../lib/dates'
+[build]
+  command = "npm run build"
+  publish = "dist"
 
-export default function HabitDetail() {
-  const { id } = useParams()
-  const nav = useNavigate()
-  const { habits, checkins, deleteHabit, useFreeze, freezeCount } = useData()
-  const habit = habits.find((h) => h.id === id)
-  if (!habit) return <div className="empty">Habit not found.</div>
-
-  const mine = checkins.filter((c) => c.habit_id === id)
-  const dates = new Set(mine.map((c) => c.date))
-  const freezes = new Set(mine.filter((c) => c.type === 'freeze').map((c) => c.date))
-  const streak = currentStreak(dates)
-  const longest = longestStreak(dates)
-  const rate30 = Math.round((mine.filter((c) => c.date >= addDays(todayStr(), -29)).length / 30) * 100)
-
-  // 91-day heatmap (13 weeks), oldest first
-  const cells = []
-  for (let i = 90; i >= 0; i--) {
-    const d = addDays(todayStr(), -i)
-    cells.push({ d, done: dates.has(d), freeze: freezes.has(d) })
-  }
-
-  const yesterday = addDays(todayStr(), -1)
-  const gapYesterday = !dates.has(yesterday) && mine.length > 0
-
-  const del = () => {
-    if (confirm(`Delete "${habit.name}" and all its history? This can't be undone.`)) {
-      deleteHabit(id); nav('/')
-    }
-  }
-
-  return (
-    <div className="page stack">
-      <div className="spread">
-        <h2>{habit.icon || CATEGORY_ICONS[habit.category]} {habit.name}</h2>
-        <button className="btn small ghost" onClick={() => nav(`/habit/${id}/edit`)}>Edit</button>
-      </div>
-      <div className="muted">{habit.category} · {habit.frequency?.type === 'daily' ? 'Every day' : 'Specific days'}
-        {habit.reminder_time ? ` · ⏰ ${habit.reminder_time.slice(0, 5)}` : ''}</div>
-
-      <div className="stat-grid">
-        <div className="card stat-box"><div className="num">🔥 {streak}</div><div className="lbl">Current streak</div></div>
-        <div className="card stat-box"><div className="num">🏅 {longest}</div><div className="lbl">Longest streak</div></div>
-        <div className="card stat-box"><div className="num">{mine.length}</div><div className="lbl">Total check-ins</div></div>
-        <div className="card stat-box"><div className="num">{rate30}%</div><div className="lbl">Last 30 days</div></div>
-      </div>
-
-      <div className="card">
-        <div className="spread" style={{ marginBottom: 10 }}>
-          <b style={{ fontSize: 14 }}>Last 13 weeks</b>
-          <span className="muted">{cells.filter((c) => c.done).length} days</span>
-        </div>
-        <div className="heatmap">
-          {cells.map((c) => (
-            <div key={c.d} title={c.d}
-              className={`cell ${c.freeze ? 'freeze' : c.done ? 'l3' : ''}`} />
-          ))}
-        </div>
-      </div>
-
-      {gapYesterday && (
-        <div className="card">
-          <div className="spread">
-            <div>
-              <b style={{ fontSize: 14 }}>Missed yesterday?</b>
-              <div className="muted">Use a streak freeze to protect your run. You have {freezeCount}.</div>
-            </div>
-            <button className="btn small" onClick={() => useFreeze(habit)} disabled={freezeCount === 0}>🧊 Freeze</button>
-          </div>
-        </div>
-      )}
-
-      <button className="btn danger" onClick={del}>Delete habit</button>
-    </div>
-  )
-}
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
