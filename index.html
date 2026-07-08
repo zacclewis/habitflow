@@ -1,0 +1,42 @@
+import { useState } from 'react'
+import { useAuth } from '../context/AuthContext'
+
+export default function Settings() {
+  const { signOut, user } = useAuth()
+  const [perm, setPerm] = useState(typeof Notification !== 'undefined' ? Notification.permission : 'unsupported')
+
+  const enable = async () => {
+    const p = await Notification.requestPermission()
+    setPerm(p)
+  }
+
+  return (
+    <div className="page stack">
+      <h2>Settings</h2>
+
+      <div className="card spread">
+        <div>
+          <b style={{ fontSize: 14 }}>Reminders</b>
+          <div className="muted">
+            {perm === 'granted' ? 'Notifications are on. Reminders fire at each habit\u2019s set time.'
+              : perm === 'denied' ? 'Blocked — enable notifications for this app in your phone settings.'
+              : 'Allow notifications to get habit reminders.'}
+          </div>
+        </div>
+        {perm === 'default' && <button className="btn small" onClick={enable}>Enable</button>}
+      </div>
+
+      <div className="card">
+        <b style={{ fontSize: 14 }}>Install HabitFlow</b>
+        <div className="muted">In Chrome: menu (⋮) → “Add to Home screen” to install as an app. Reminders and offline mode work best when installed.</div>
+      </div>
+
+      <div className="card">
+        <b style={{ fontSize: 14 }}>Account</b>
+        <div className="muted">{user?.email}</div>
+      </div>
+
+      <button className="btn danger" onClick={signOut}>Sign out</button>
+    </div>
+  )
+}

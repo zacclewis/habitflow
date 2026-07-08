@@ -1,0 +1,108 @@
+import { useState, useEffect } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { useData } from '../context/DataContext'
+import { CATEGORIES, TEMPLATES } from '../lib/gamification'
+
+const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
+
+export default function HabitForm() {
+  const { id } = useParams()
+  const nav = useNavigate()
+  const { habits, addHabit, updateHabit } = useData()
+  const editing = habits.find((h) => h.id === id)
+
+  const [name, setName] = useState('')
+  const [category, setCategory] = useState('Health')
+  const [icon, setIcon] = useState('')
+  const [freqType, setFreqType] = useState('daily')
+  const [days, setDays] = useState([1, 2, 3, 4, 5])
+  const [reminder, setReminder] = useState('')
+
+  useEffect(() => {
+    if (editing) {
+      setName(editing.name)
+      setCategory(editing.category)
+      setIcon(editing.icon || '')
+      setFreqType(editing.frequency?.type || 'daily')
+      setDays(editing.frequency?.days || [1, 2, 3, 4, 5])
+      setReminder(editing.reminder_time?.slice(0, 5) || '')
+    }
+  }, [editing])
+
+  const toggleDay = (d) => setDays((p) => (p.includes(d) ? p.filter((x) => x !== d) : [...p, d]))
+
+  const save = async () => {
+    const habit = {
+      name: name.trim(),
+      category,
+      icon: icon || null,
+      frequency: freqType === 'daily' ? { type: 'daily' } : { type: 'days', days },
+      reminder_time: reminder ? `${reminder}:00` : null,
+    }
+    if (editing) await updateHabit(editing.id, habit)
+    else await addHabit(habit)
+    if (reminder && 'Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission()
+    }
+    nav('/')
+  }
+
+  return (
+    <div className="page">
+      <h2 style={{ marginBottom: 16 }}>{editing ? 'Edit habit' : 'New habit'}</h2>
+
+      {!editing && (
+        <>
+          <div className="muted" style={{ marginBottom: 8 }}>Quick start from a template:</div>
+          <div className="template-row" style={{ marginBottom: 18 }}>
+            {TEMPLATES.map((t) => (
+              <button key={t.name} className="template-card"
+                onClick={() => { setName(t.name); setCategory(t.category); setIcon(t.icon) }}>
+                {t.icon} {t.name}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+
+      <div className="field">
+        <label>Habit name</label>
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Read 10 pages" />
+      </div>
+
+      <div className="field">
+        <label>Category</label>
+        <div className="chip-row">
+          {CATEGORIES.map((c) => (
+            <button key={c} className={`chip ${category === c ? 'on' : ''}`} onClick={() => setCategory(c)}>{c}</button>
+          ))}
+        </div>
+      </div>
+
+      <div className="field">
+        <label>Frequency</label>
+        <div className="chip-row">
+          <button className={`chip ${freqType === 'daily' ? 'on' : ''}`} onClick={() => setFreqType('daily')}>Every day</button>
+          <button className={`chip ${freqType === 'days' ? 'on' : ''}`} onClick={() => setFreqType('days')}>Specific days</button>
+        </div>
+        {freqType === 'days' && (
+          <div className="chip-row" style={{ marginTop: 8 }}>
+            {DAYS.map((d, i) => (
+              <button key={d} className={`chip ${days.includes(i) ? 'on' : ''}`} onClick={() => toggleDay(i)}>{d}</button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="field">
+        <label>Reminder time (optional)</label>
+        <input type="time" value={reminder} onChange={(e) => setReminder(e.target.value)} />
+      </div>
+
+      <button className="btn" onClick={save} disabled={!name.trim()}>
+        {editing ? 'Save changes' : 'Create habit'}
+      </button>
+      <button className="btn ghost" style={{ marginTop: 10 }} onClick={() => nav(-1)}>Cancel</button>
+    </div>
+  )
+}
